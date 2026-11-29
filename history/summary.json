@@ -11,10 +11,10 @@
     "uptimeMonth": "100.00%",
     "uptimeYear": "100.00%",
     "time": 531,
-    "timeDay": 474,
-    "timeWeek": 412,
-    "timeMonth": 419,
-    "timeYear": 491,
+    "timeDay": 434,
+    "timeWeek": 411,
+    "timeMonth": 421,
+    "timeYear": 471,
     "dailyMinutesDown": {}
   },
   {
@@ -29,10 +29,10 @@
     "uptimeMonth": "100.00%",
     "uptimeYear": "99.93%",
     "time": 837,
-    "timeDay": 606,
-    "timeWeek": 1091,
-    "timeMonth": 912,
-    "timeYear": 818,
+    "timeDay": 716,
+    "timeWeek": 1058,
+    "timeMonth": 911,
+    "timeYear": 794,
     "dailyMinutesDown": {
       "2026-02-25": 184,
       "2026-03-26": 128,
@@ -50,10 +50,10 @@
     "uptimeWeek": "100.00%",
     "uptimeMonth": "100.00%",
     "uptimeYear": "99.81%",
-    "time": 749,
-    "timeDay": 612,
-    "timeWeek": 754,
-    "timeMonth": 859,
+    "time": 750,
+    "timeDay": 715,
+    "timeWeek": 722,
+    "timeMonth": 858,
     "timeYear": 746,
     "dailyMinutesDown": {
       "2026-02-25": 183,
@@ -68,16 +68,16 @@
     "icon": "https://icons.duckduckgo.com/ip3/translator.ferdium.org.ico",
     "slug": "translator",
     "status": "up",
-    "uptime": "67.41%",
+    "uptime": "67.43%",
     "uptimeDay": "100.00%",
     "uptimeWeek": "100.00%",
     "uptimeMonth": "100.00%",
-    "uptimeYear": "67.11%",
-    "time": 957,
-    "timeDay": 783,
-    "timeWeek": 993,
-    "timeMonth": 869,
-    "timeYear": 758,
+    "uptimeYear": "67.38%",
+    "time": 946,
+    "timeDay": 661,
+    "timeWeek": 955,
+    "timeMonth": 870,
+    "timeYear": 760,
     "dailyMinutesDown": {
       "2026-03-28": 477,
       "2026-03-27": 1440,
@@ -197,8 +197,7 @@
       "2025-12-03": 1440,
       "2025-12-02": 1440,
       "2025-12-01": 1440,
-      "2025-11-30": 1440,
-      "2025-11-29": 1440
+      "2025-11-30": 1440
     }
   }
 ]
