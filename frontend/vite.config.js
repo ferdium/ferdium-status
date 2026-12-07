@@ -34,6 +34,7 @@ export default defineConfig(({ mode }) => {
       vue(),
       conditionalScripts(env),
       VitePWA({
+        selfDestroying: true,
         registerType: 'autoUpdate',
         includeAssets: ['favicon.svg'],
         manifest: {
