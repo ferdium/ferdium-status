@@ -1,156 +1,319 @@
-# MonitorFlare
+# Ferdium Status
 
-> **Zero-cost website monitoring + public status page, running entirely on the Cloudflare free tier.**
-> An enhanced fork of [Uptime-Monitor](https://github.com/nianshu2022/Uptime-Monitor) (MIT).
-
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/xusteve/MonitorFlare)
-<a href="https://uptime.csr.plus/"><img src="https://monitorflare.csr.plus/uptime-badge.png" height="28" alt="Uptime Status"></a>
+[![Status Page](https://img.shields.io/badge/status-status.ferdium.org-blue)](https://status.ferdium.org)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-**README Languages**: English | [中文](README.zh.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Deutsch](README.de.md) | [Français](README.fr.md) | [Italiano](README.it.md) | [Español](README.es.md)
+Official uptime monitoring and public status page for [Ferdium](https://ferdium.org), powered by [MonitorFlare](https://github.com/xusteve/MonitorFlare) and hosted entirely on the Cloudflare Free plan.
 
-MonitorFlare is a self-hosted uptime monitoring platform with a beautiful public status page. It runs **completely free** on Cloudflare Workers, D1, and Pages — no servers, no VPS, no monthly costs.
+**Public status page: https://status.ferdium.org**
 
----
+## Monitored services
 
-## ✨ Features
-
-### 📡 Monitoring
-- **HTTP / HTTPS** — GET / POST / PUT / HEAD, custom headers, request body, keyword validation
-- **DNS** — record existence & value checks (A / AAAA / CNAME / MX / TXT / NS) via DoH
-- **TCP Port** — port reachability via the Workers TCP Socket API
-- **SSL certificate & domain expiry** detection (crt.sh + rdap.org)
-- **Error-rate threshold** alerts and **consecutive-failure** escalation
-- Configurable check intervals, pause/resume, tags, drag-and-drop sorting
-- **Shields.io-style monitor badges** — SSL / HTTP / HTTPS / DNS / TCP types shown next to each monitor name, hover turns green (shared global CSS, reused on status cards & the detail page)
-- **One-click SSL deep check** — a flag icon beside each monitor URL opens a full SSL analysis at `csr.plus/check?domain=...` (visible when SSL expiry tracking is enabled)
-
-### 🔔 Notifications (9 channels)
-- DingTalk · WeCom (WeChat Work) · Feishu (Lark) · Telegram · Slack · Discord · ntfy · generic Webhook
-- **Email with 5 providers**: Resend · SendGrid · Mailgun · Postmark · AWS SES
-- Per-channel enable/disable, test messages, secret masking
-
-### 📊 Status Page
-- Public status page with tag groups, incident timeline, and scheduled maintenance
-- **Subscribe by email** to incident updates + **RSS/Atom feed**
-- Custom branding: logo, title, description, dark/light themes
-- **PWA** — installable and offline-ready
-- **Monitor detail page** (`/monitor/:id`) — status header card, uptime stats (24h / 7d / 30d / 90d), 90-day uptime bar, latency trend chart (24h/7d/30d), latest 50 check logs with failures highlighted, related incidents, auto-refresh every 30s
-- **Private status page** — public or password-protected (SHA-256) with a 7-day unlock token; all public endpoints are guarded (`401 status_page_locked`), changing the password signs everyone out, and an "exit access" button in the footer. Defaults to public for zero-config compatibility
-
-### 🌍 Internationalization
-- **9 languages**: English · 简体中文 · 繁體中文 · 日本語 · 한국어 · Deutsch · Français · Italiano · Español
-- Configurable timezone for all timestamps and alert messages
-
-### ⚙️ Platform
-- **One-click deploy** via the Deploy to Cloudflare button — no CLI needed
-- **Auto-initialization**: D1 schema created on first request
-- **Multiple sign-in methods**: admin API key · email magic link · Google · GitHub · Cloudflare Access
-- **Open API**: `GET /api/status`, `GET /feed.xml`, `GET /monitors/public/:id` (`?range` / `?limit`), inbound webhooks; public monitor payloads include `check_ssl` / `check_domain`
-- **Backup & restore** (JSON export, optional R2 daily backups)
-- API keys for third-party integrations
-
----
-
-## 🚀 Quick Deploy
-
-### Option A: One-click (recommended)
-
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/xusteve/MonitorFlare)
-
-1. Click the button and sign in to Cloudflare
-2. Set `ADMIN_API_KEY` (your admin password) when prompted
-3. Deploy — the Worker auto-creates the D1 database schema on first visit
-4. Open the Pages URL → your status page is live
-
-### Option B: GitHub Actions (CI/CD)
-
-Fork this repository and add the following secrets and variables in
-`Settings → Secrets and variables → Actions`:
-
-**Secrets**
-
-| Secret | Required | Description |
+| Service | Endpoint | Category |
 |---|---|---|
-| `CLOUDFLARE_API_TOKEN` | ✅ | Cloudflare API token (Workers / Pages / D1 edit) |
-| `CLOUDFLARE_ACCOUNT_ID` | ✅ | Your Cloudflare account ID |
-| `D1_DATABASE_ID` | ✅ | D1 database ID (create one first under Workers & Pages → D1) |
-| `ADMIN_API_KEY` | ✅ | Admin password for your dashboard |
-| `MAGIC_LINK_SECRET` | optional | Signing key for email magic-link login |
-| `VITE_CF_ANALYTICS_TOKEN` | optional | Cloudflare Web Analytics token |
+| Ferdium Website | https://ferdium.org | Core Services |
+| Ferdium API Server | https://api.ferdium.org | Core Services |
+| Ferdium Debugger | https://debug.ferdium.org | Developer Services |
+| Ferdium Translator | https://translator.ferdium.org/spec | Developer Services |
 
-**Variables**
+All services are monitored using HTTP requests.
 
-| Variable | Example |
+The configured monitoring interval is 60 seconds. Due to the current MonitorFlare scheduling implementation, the observed effective interval is approximately two minutes.
+
+## Features
+
+- Automated service availability monitoring.
+- Public uptime history and response time charts.
+- Discord downtime and recovery notifications.
+- Manual incident management.
+- Scheduled maintenance announcements.
+- Ferdium branding with light and dark themes.
+- Native Cloudflare Git deployments.
+- Automatic database point-in-time recovery.
+- No GitHub Actions, dedicated servers or paid infrastructure.
+
+## Architecture
+
+```
+                   status.ferdium.org
+                           |
+                   Cloudflare Pages
+                    (Vue frontend)
+                           |
+                        /api/*
+                           |
+                    Service Binding
+                           |
+                   Cloudflare Worker
+                    (Hono backend)
+                     /           \
+              Cloudflare D1    Cron Trigger
+                                    |
+                              Ferdium Services
+                                    |
+                            Discord Notifications
+```
+
+The backend Worker is not directly accessible through a public Worker URL. API requests are forwarded through the Pages Service Binding.
+
+All infrastructure belongs to the Ferdium Cloudflare account.
+
+### Cloudflare resources
+
+| Resource | Name |
 |---|---|
-| `ALLOWED_ORIGIN` | `https://<project>.pages.dev` |
-| `SESSION_TTL_HOURS` | `12` |
-| `BASE_URL` | `https://<project>.pages.dev` |
-| `VITE_FOOTER_AUTHOR` | `MonitorFlare` |
-| `VITE_FOOTER_URL` | `https://github.com/xusteve/MonitorFlare` |
+| Cloudflare account | `ferdium` |
+| DNS zone | `ferdium.org` |
+| Pages project | `ferdium-status` |
+| Worker | `ferdium-status-worker` |
+| D1 database | `ferdium-status-db` |
+| D1 binding | `DB` |
+| Service Binding | `BACKEND` |
+| Cron Trigger | `* * * * *` |
+| Production domain | `status.ferdium.org` |
+| Alternative domain | `ferdium-status.pages.dev` |
 
-Push to `main` → both the Worker and the Pages site deploy automatically.
+The alternative Pages domain and its deployment subdomains are protected by Cloudflare Access.
 
-> ⚠️ Make sure `D1_DATABASE_ID` is filled in **before** the first run — the CI
-> script will not backfill it automatically.
+## Deployment
 
-### Option C: Local / manual
+Deployments are managed exclusively through Cloudflare's native Git integration.
+
+GitHub Actions are intentionally disabled.
+
+Changes pushed to the `main` branch trigger the applicable Cloudflare production builds according to their build watch configuration.
+
+### Backend — Cloudflare Workers
+
+| Setting | Value |
+|---|---|
+| Repository | `ferdium/ferdium-status` |
+| Production branch | `main` |
+| Root directory | `worker` |
+| Build command | None |
+| Deploy command | `npm run deploy` |
+| Preview deployments | Disabled |
+| workers.dev | Disabled |
+| Preview URLs | Disabled |
+
+The Worker configuration is tracked in `worker/wrangler.toml`.
+
+Runtime secrets are configured directly in Cloudflare.
+
+### Frontend — Cloudflare Pages
+
+| Setting | Value |
+|---|---|
+| Repository | `ferdium/ferdium-status` |
+| Production branch | `main` |
+| Root directory | `frontend` |
+| Framework | Vue / Vite |
+| Build command | `npm run build` |
+| Build output | `dist` |
+| Preview builds | Disabled |
+
+Production environment variables:
+
+| Variable | Value |
+|---|---|
+| `VITE_FOOTER_AUTHOR` | `Ferdium` |
+| `VITE_FOOTER_URL` | `https://ferdium.org` |
+
+Production Service Binding:
+
+- Variable: `BACKEND`
+- Worker: `ferdium-status-worker`
+
+The API proxy is implemented in `frontend/public/_worker.js`.
+
+## Administration
+
+The administration dashboard is available at:
+
+https://status.ferdium.org/admin
+
+Administrator authentication is managed by MonitorFlare.
+
+### Secrets
+
+The following administrator credentials are configured as Cloudflare Worker secrets:
+
+- `ADMIN_API_KEY`
+- `ADMIN_PASSWORD`
+
+Both must remain confidential and must never be committed to this repository.
+
+Discord notifications are configured through MonitorFlare's native notification channel settings. Webhook URLs are sensitive and must not be shared publicly.
+
+### Incident management
+
+The administration dashboard supports:
+
+- Creating and updating incidents.
+- Resolving incidents.
+- Scheduling maintenance.
+- Managing monitored services.
+- Configuring and testing notification channels.
+
+Incidents are managed manually. Automatic downtime detection and Discord notifications do not automatically create public incident records.
+
+## Cost and resource limits
+
+The deployment is designed to operate within the Cloudflare Free plan, with no additional recurring infrastructure cost.
+
+Relevant limits as of December 2026:
+
+| Resource | Free plan limit |
+|---|---:|
+| Worker requests | 100,000/day |
+| Worker CPU time | 10 ms/invocation |
+| Worker subrequests | 50/request |
+| Cron Triggers | 5/account |
+| D1 rows read | 5,000,000/day |
+| D1 rows written | 100,000/day |
+| D1 queries | 50/Worker invocation |
+| D1 database size | 500 MB/database |
+| D1 total storage | 5 GB/account |
+| D1 Time Travel | 7 days |
+
+Applicable account-level quotas are shared with other resources in the Ferdium Cloudflare account.
+
+Monitor resource consumption regularly through the Cloudflare dashboard. Exceeding Free plan limits may interrupt monitoring or status page availability.
+
+Do not upgrade to a paid plan without prior approval from Ferdium maintainers.
+
+Official documentation:
+
+- [Cloudflare Workers limits](https://developers.cloudflare.com/workers/platform/limits/)
+- [Cloudflare D1 limits](https://developers.cloudflare.com/d1/platform/limits/)
+- [Cloudflare D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/)
+
+## Backup and recovery
+
+Cloudflare D1 Time Travel is automatically enabled and provides seven days of point-in-time recovery on the Free plan.
+
+To inspect the database and retrieve its current recovery bookmark:
 
 ```bash
-# 1. Worker (backend)
 cd worker
-npm install
-cp wrangler.example.toml wrangler.toml   # fill in database_id & vars
-npx wrangler d1 create monitorflare-db     # if not created yet
-npx wrangler d1 execute monitorflare-db --remote --file=schema.sql
-npx wrangler deploy
-
-# 2. Frontend
-cd ../frontend
-npm install
-cp .env.example .env                      # set WORKER_URL if needed
-npm run build
-npx wrangler pages deploy dist --project-name=monitorflare
+npm ci
+npx --no-install wrangler d1 info ferdium-status-db
+npx --no-install wrangler d1 time-travel info ferdium-status-db
 ```
 
-> 💡 Manual schema execution is optional — the Worker auto-initializes on first request.
+Database restoration must only be performed by an authorized maintainer after reviewing the consequences.
 
----
+Restoration overwrites the production database.
 
-## 📦 Architecture
+Independent database exports and restoration testing are currently deferred.
 
-```
-Browser / PWA ──► Cloudflare Pages (Vue 3 + i18n + PWA)
-                    │  /api/* proxied via _worker.js
-                    ▼
-              Cloudflare Worker (Hono)
-                    │  cron: every minute
-                    ▼
-      D1 (monitors / logs / incidents / settings / channels / subscriptions / api_keys)
-      R2 (optional daily backups)
-```
+See [Cloudflare D1 Time Travel documentation](https://developers.cloudflare.com/d1/reference/time-travel/).
 
-- **Zero server cost** — everything runs within the Cloudflare free tier
-- Single repository, two modes: self-hosted open source & hosted SaaS (future)
+### Deployment rollback
 
----
+Use the Cloudflare Pages and Workers deployment histories to identify and restore a known-good application deployment, or revert the relevant Git commit.
 
-## 🛠 Development
+Application rollback does not automatically restore database contents or reverse schema changes.
+
+Verify database compatibility, runtime configuration, service bindings and monitoring functionality after any rollback.
+
+### Legacy status page
+
+The previous Ferdium status page, powered by Upptime, is preserved at:
+
+https://github.com/ferdium/ferdium-status-upptime
+
+Its Git history, historical monitoring data and incident records are retained. GitHub Actions are disabled, and the legacy implementation is no longer actively monitoring Ferdium services.
+
+The previous GitHub Pages DNS destination was `ferdium.github.io`. Its availability and custom domain configuration must be revalidated before attempting a DNS rollback.
+
+## Local development
+
+Requires Node.js 22 or later.
+
+### Backend
 
 ```bash
-# Worker (backend)
-cd worker && npm run dev          # http://127.0.0.1:8787
-
-# Frontend
-cd frontend && npm run dev        # http://localhost:5173 (proxies /api → 8787)
+cd worker
+npm ci
+npm run dev
 ```
 
-> Requires Node.js ≥ 22.
+### Frontend
 
----
+```bash
+cd frontend
+npm ci
+npm run dev
+```
 
-## 📄 License
+Use local development resources. Do not execute production database migrations or remote deployment commands unintentionally.
 
-MIT — see [LICENSE](LICENSE).
+## Upstream synchronization
 
-Upstream project: [nianshu2022/Uptime-Monitor](https://github.com/nianshu2022/Uptime-Monitor) (MIT).
+This repository is derived from MonitorFlare and retains its imported Git history.
+
+Upstream repository:
+
+https://github.com/xusteve/MonitorFlare
+
+To inspect upstream changes:
+
+```bash
+git remote add upstream https://github.com/xusteve/MonitorFlare.git
+git fetch upstream
+git log --oneline main..upstream/main
+```
+
+Skip the first command if the upstream remote is already configured.
+
+Review upstream changes in a separate branch before merging into production.
+
+Preserve Ferdium-specific modifications, particularly:
+
+- Native Cloudflare deployment configuration.
+- Private Worker Service Binding.
+- API proxy configuration.
+- Ferdium branding and metadata.
+- Disabled PWA service worker.
+- Removal of GitHub Actions workflows.
+
+Do not blindly merge upstream changes into the production branch.
+
+## Known limitations and deferred improvements
+
+- Dependency vulnerability remediation.
+- Additional application security hardening.
+- Administrator login rate limiting.
+- Independent database backups.
+- Database restoration testing.
+- Full-day and long-term resource consumption validation.
+- Effective monitoring interval of approximately two minutes.
+- Potential notification retry issues during extended outages.
+- Automatic public incident creation is not implemented.
+- Offline PWA functionality is intentionally disabled.
+
+The deployment has undergone functional and basic authorization testing, but has not received a comprehensive security audit.
+
+## Upstream documentation
+
+The original MonitorFlare documentation is preserved in [README.monitorflare.md](README.monitorflare.md).
+
+Additional upstream documentation:
+
+[中文](README.zh.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Italiano](README.it.md) · [Español](README.es.md)
+
+These documents describe the upstream project and may contain deployment procedures or features that are not applicable to Ferdium.
+
+## License and credits
+
+This project is distributed under the [MIT License](LICENSE).
+
+Based on:
+
+- [MonitorFlare](https://github.com/xusteve/MonitorFlare)
+- [Uptime-Monitor](https://github.com/nianshu2022/Uptime-Monitor)
+
+Ferdium branding is provided by the [Ferdium branding repository](https://github.com/ferdium/ferdium-branding) and remains subject to its applicable license.
+
+Hosted using Cloudflare Workers, Pages and D1.
