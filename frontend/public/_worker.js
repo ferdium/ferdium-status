@@ -94,4 +94,3 @@ function buildCorsHeaders(request, env) {
 
   return headers;
 }
-// Ferdium Status - production deployment

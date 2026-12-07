@@ -17,5 +17,3 @@ database_id = "e7af4ad8-5075-4b29-a43d-2b2e97477498"
 [vars]
 ALLOWED_ORIGIN = "https://example.invalid"
 SESSION_TTL_HOURS = "12"
-
-# Ferdium Status - production deployment
