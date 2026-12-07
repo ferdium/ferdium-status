@@ -97,6 +97,8 @@
       "ssl": "SSL-Prüfung"
     },
     "sslCheck": "SSL-Zertifikat prüfen",
+    "ctEstimate": "CT-Schätzung {days} · {date}",
+    "ctEstimateHint": "Certificate-Transparency-Schätzung; keine Live-TLS-Zertifikatsprüfung",
     "viewDetails": "Details ansehen"
   },
   "uptimeBar": {
@@ -635,6 +637,7 @@
     "refresh": "Aktualisieren",
     "notFound": "Monitor nicht gefunden",
     "lastCheck": "Zuletzt geprüft {time}",
+    "ctEstimate": "CT-Schätzung {days} · {date}",
     "sslExpiry": "SSL {days} · {date}",
     "domainExpiry": "Domain {days} · {date}",
     "sslChecked": "SSL geprüft",

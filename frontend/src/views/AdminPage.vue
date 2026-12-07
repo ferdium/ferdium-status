@@ -159,6 +159,7 @@ import { useTheme } from '../composables/useTheme';
 import { useToast } from '../composables/useToast';
 import { API_BASE, fetchT, withRetry } from '../utils/api';
 import { formatDateFull, getDaysRemaining, getExpiryClassAdmin } from '../utils/format';
+import { hasCertificateEstimate } from '../utils/expiry';
 
 // 子组件
 import LoginDialog from '../components/admin/LoginDialog.vue';
@@ -269,7 +270,7 @@ const filteredMonitors = computed(() => {
                 case 'name': return (a.name || '').localeCompare(b.name || '', 'zh-CN');
                 case 'status': { const order = { 'DOWN': 0, 'RETRYING': 1, 'UP': 2, 'PAUSED': 3 }; return (order[a.status] ?? 9) - (order[b.status] ?? 9); }
                 case 'latency': return (a._latency ?? 9999) - (b._latency ?? 9999);
-                case 'ssl': { const dA = a.cert_expiry ? new Date(a.cert_expiry).getTime() : Infinity; const dB = b.cert_expiry ? new Date(b.cert_expiry).getTime() : Infinity; return dA - dB; }
+                case 'ssl': { const dA = hasCertificateEstimate(a) ? new Date(a.cert_expiry).getTime() : Infinity; const dB = hasCertificateEstimate(b) ? new Date(b.cert_expiry).getTime() : Infinity; return dA - dB; }
                 default: return 0;
             }
         });

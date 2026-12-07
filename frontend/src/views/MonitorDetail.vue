@@ -64,7 +64,7 @@
                   {{ monitor.url }}
                   <svg class="w-2.5 h-2.5 opacity-70 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"/></svg>
                 </a>
-                <a v-if="monitor.cert_expiry && sslCheckUrl" :href="sslCheckUrl" target="_blank" rel="noopener"
+                <a v-if="hasCertificateEstimate(monitor) && sslCheckUrl" :href="sslCheckUrl" target="_blank" rel="noopener"
                   class="flex items-center gap-1 text-[12px] font-mono text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 dark:hover:text-emerald-300 transition-colors shrink-0"
                   :title="$t('monitorCard.sslCheck')">
                   <i class="fa-regular fa-flag"></i>
@@ -76,16 +76,15 @@
                 <span class="text-[11px] font-mono text-slate-400 dark:text-slate-600">{{ $t('monitorDetail.lastCheck', { time: formatDate(monitor.last_check) }) }}</span>
               </div>
 
-              <div v-if="monitor.cert_expiry || monitor.domain_expiry" class="mt-3 flex flex-wrap items-center gap-2">
-                <span v-if="monitor.cert_expiry" class="flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono border" :class="getExpiryClass(monitor.cert_expiry)">
+              <div v-if="hasCertificateEstimate(monitor) || hasDomainExpiry(monitor)" class="mt-3 flex flex-wrap items-center gap-2">
+                <span v-if="hasCertificateEstimate(monitor)" class="flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono border" :class="getExpiryClass(monitor.cert_expiry)" :title="$t('monitorCard.ctEstimateHint')">
                   <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/></svg>
-                  {{ $t('monitorDetail.sslExpiry', { days: formatExpiry(monitor.cert_expiry), date: formatExpiryDate(monitor.cert_expiry) }) }}
+                  {{ $t('monitorDetail.ctEstimate', { days: formatExpiry(monitor.cert_expiry), date: formatExpiryDate(monitor.cert_expiry) }) }}
                 </span>
-                <span v-if="monitor.domain_expiry" class="flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono border" :class="getExpiryClass(monitor.domain_expiry)">
+                <span v-if="hasDomainExpiry(monitor)" class="flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono border" :class="getExpiryClass(monitor.domain_expiry)">
                   <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0121 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0112 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 013 12c0-1.605.42-3.113 1.157-4.418"/></svg>
                   {{ $t('monitorDetail.domainExpiry', { days: formatExpiry(monitor.domain_expiry), date: formatExpiryDate(monitor.domain_expiry) }) }}
                 </span>
-                <span v-if="monitor.type === 'http' && monitor.check_ssl === 1" class="text-[11px] font-mono text-slate-400 dark:text-slate-600">{{ $t('monitorDetail.sslChecked') }}</span>
               </div>
             </div>
 
@@ -234,6 +233,7 @@ import {
 } from '../utils/format';
 import { getAppTimezone } from '../main';
 import { isStatusLocked, statusLogout, STATUS_TOKEN_KEY } from '../utils/api';
+import { hasCertificateEstimate, hasDomainExpiry } from '../utils/expiry';
 
 import StatusHeader from '../components/status/StatusHeader.vue';
 import StatusFooter from '../components/status/StatusFooter.vue';

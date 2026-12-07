@@ -97,6 +97,8 @@
       "ssl": "SSL 확인"
     },
     "sslCheck": "SSL 인증서 확인",
+    "ctEstimate": "CT 추정 {days} · {date}",
+    "ctEstimateHint": "인증서 투명성 기반 추정치이며 실시간 TLS 인증서 검사가 아닙니다",
     "viewDetails": "상세 보기"
   },
   "uptimeBar": {
@@ -635,6 +637,7 @@
     "refresh": "새로고침",
     "notFound": "모니터를 찾을 수 없습니다",
     "lastCheck": "마지막 확인 {time}",
+    "ctEstimate": "CT 추정 {days} · {date}",
     "sslExpiry": "SSL {days} · {date}",
     "domainExpiry": "도메인 {days} · {date}",
     "sslChecked": "SSL 확인됨",

@@ -97,6 +97,8 @@
       "ssl": "Comprobación SSL"
     },
     "sslCheck": "Comprobar certificado SSL",
+    "ctEstimate": "Estimación CT {days} · {date}",
+    "ctEstimateHint": "Estimación de transparencia de certificados; no es una comprobación TLS en vivo",
     "viewDetails": "Ver detalles"
   },
   "uptimeBar": {
@@ -635,6 +637,7 @@
     "refresh": "Actualizar",
     "notFound": "Monitor no encontrado",
     "lastCheck": "Última comprobación {time}",
+    "ctEstimate": "Estimación CT {days} · {date}",
     "sslExpiry": "SSL {days} · {date}",
     "domainExpiry": "Dominio {days} · {date}",
     "sslChecked": "SSL verificado",

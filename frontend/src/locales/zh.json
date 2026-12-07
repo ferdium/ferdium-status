@@ -97,6 +97,8 @@
       "ssl": "SSL 检查"
     },
     "sslCheck": "检查 SSL 证书",
+    "ctEstimate": "CT 估算 {days} · {date}",
+    "ctEstimateHint": "基于证书透明度记录的估算，并非实时 TLS 证书检查",
     "viewDetails": "查看详情"
   },
   "uptimeBar": {
@@ -635,6 +637,7 @@
     "refresh": "刷新",
     "notFound": "未找到该监控",
     "lastCheck": "上次检查 {time}",
+    "ctEstimate": "CT 估算 {days} · {date}",
     "sslExpiry": "SSL {days} · {date}",
     "domainExpiry": "域名 {days} · {date}",
     "sslChecked": "已检查 SSL",

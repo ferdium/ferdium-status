@@ -82,11 +82,11 @@
           </div>
           <div class="flex flex-col w-[calc(50%-6px)] sm:w-auto">
             <span class="text-[9px] uppercase tracking-wider text-slate-500 dark:text-slate-600 font-bold">{{ $t('adminPage.ssl') }}</span>
-            <span class="text-[11px] font-mono font-medium" :class="getExpiryClassAdmin(m.cert_expiry)">{{ m.cert_expiry ? getDaysRemaining(m.cert_expiry) + 'd · ' + formatExpiryDate(m.cert_expiry) : '-' }}</span>
+            <span class="text-[11px] font-mono font-medium" :class="getExpiryClassAdmin(hasCertificateEstimate(m) ? m.cert_expiry : null)" :title="hasCertificateEstimate(m) ? $t('monitorCard.ctEstimateHint') : ''">{{ hasCertificateEstimate(m) ? getDaysRemaining(m.cert_expiry) + 'd · ' + formatExpiryDate(m.cert_expiry) : '-' }}</span>
           </div>
           <div class="flex flex-col w-[calc(50%-6px)] sm:w-auto">
             <span class="text-[9px] uppercase tracking-wider text-slate-500 dark:text-slate-600 font-bold">{{ $t('adminPage.domain') }}</span>
-            <span class="text-[11px] font-mono font-medium" :class="getExpiryClassAdmin(m.domain_expiry)">{{ m.domain_expiry ? getDaysRemaining(m.domain_expiry) + 'd' : '-' }}</span>
+            <span class="text-[11px] font-mono font-medium" :class="getExpiryClassAdmin(hasDomainExpiry(m) ? m.domain_expiry : null)">{{ hasDomainExpiry(m) ? getDaysRemaining(m.domain_expiry) + 'd' : '-' }}</span>
           </div>
         </div>
         <div class="flex flex-wrap items-center justify-end gap-0.5 sm:gap-1 w-full sm:w-auto border-t sm:border-t-0 border-slate-100 dark:border-white/5 pt-2 sm:pt-0 mt-1 sm:mt-0">
@@ -123,6 +123,7 @@
 import { ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue';
 import Sortable from 'sortablejs';
 import { formatDateFull, formatExpiryDate, getDaysRemaining, getExpiryClassAdmin } from '../../utils/format';
+import { hasCertificateEstimate, hasDomainExpiry } from '../../utils/expiry';
 
 const props = defineProps({
     monitors: Array, filteredMonitors: Array, allTags: Array,

@@ -97,6 +97,8 @@
       "ssl": "SSL チェック"
     },
     "sslCheck": "SSL証明書を確認",
+    "ctEstimate": "CT 推定 {days} · {date}",
+    "ctEstimateHint": "Certificate Transparency による推定です。ライブ TLS 証明書の確認ではありません",
     "viewDetails": "詳細を見る"
   },
   "uptimeBar": {
@@ -635,6 +637,7 @@
     "refresh": "更新",
     "notFound": "モニターが見つかりません",
     "lastCheck": "最終チェック {time}",
+    "ctEstimate": "CT 推定 {days} · {date}",
     "sslExpiry": "SSL {days} · {date}",
     "domainExpiry": "ドメイン {days} · {date}",
     "sslChecked": "SSL 確認済み",

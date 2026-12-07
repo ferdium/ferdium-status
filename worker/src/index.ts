@@ -6,7 +6,8 @@ import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { cors } from 'hono/cors';
 import type { Bindings, CheckResult, Incident, Monitor, NotificationChannel, Subscription } from './types';
-import { performCheck, updateDomainCertInfo } from './checks';
+import { performCheck } from './checks';
+import { isExpiryRefreshDue, MAX_EXPIRY_SUBREQUESTS, updateDomainCertInfo } from './expiry';
 import { sendToChannel, CHANNEL_TYPES, EMAIL_PROVIDERS } from './channels';
 import { buildAlertMessage, isSupportedLang, type Lang } from './i18n';
 import { ensureInitialized, getSetting, getSettingsMap } from './init';
@@ -291,7 +292,7 @@ app.get('/monitors', async (c) => {
 app.get('/monitors/public', async (c) => {
   try {
     const { results } = await c.env.DB.prepare(
-      'SELECT id, name, url, type, status, last_check, cert_expiry, domain_expiry, paused, tags, check_ssl FROM monitors ORDER BY sort_order ASC, created_at ASC'
+      'SELECT id, name, url, type, status, last_check, cert_expiry, domain_expiry, paused, tags, check_ssl, check_domain FROM monitors ORDER BY sort_order ASC, created_at ASC'
     ).all();
     return c.json(results);
   } catch (e: unknown) {
@@ -311,7 +312,7 @@ app.get('/monitors/public/details', async (c) => {
     }
 
     const { results: monitors } = await c.env.DB.prepare(
-      'SELECT id, name, url, type, status, last_check, cert_expiry, domain_expiry, paused, tags, check_ssl FROM monitors ORDER BY sort_order ASC, created_at ASC'
+      'SELECT id, name, url, type, status, last_check, cert_expiry, domain_expiry, paused, tags, check_ssl, check_domain FROM monitors ORDER BY sort_order ASC, created_at ASC'
     ).all();
     if (!monitors || monitors.length === 0) {
       return await respondPublicJson(c, cacheKey, publicPage, { monitors: [] });
@@ -397,7 +398,7 @@ app.get('/monitors/public/:id', async (c) => {
     }
 
     const monitor = await c.env.DB.prepare(
-      'SELECT id, name, url, type, status, last_check, cert_expiry, domain_expiry, paused, tags, check_ssl, method, interval, keyword, created_at FROM monitors WHERE id = ?'
+      'SELECT id, name, url, type, status, last_check, cert_expiry, domain_expiry, paused, tags, check_ssl, check_domain, method, interval, keyword, created_at FROM monitors WHERE id = ?'
     ).bind(id).first();
     if (!monitor) return c.json({ error: 'Monitor not found' }, 404);
 
@@ -490,25 +491,25 @@ app.post('/monitors', async (c) => {
     const method = (body.method || 'GET').toUpperCase();
     const config = body.config || null;
     const alertAfterFailures = Number(body.alert_after_failures) > 0 ? Number(body.alert_after_failures) : 1;
+    const checkSsl = body.check_ssl === 0 ? 0 : 1;
+    const checkDomain = body.check_domain === 0 ? 0 : 1;
 
     const result = await c.env.DB.prepare(
-      `INSERT INTO monitors (name, url, type, config, method, interval, keyword, user_agent, tags, request_headers, request_body, alert_after_failures)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO monitors (name, url, type, config, method, interval, keyword, user_agent, tags, request_headers, request_body, alert_after_failures, check_ssl, check_domain)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).bind(
       name, url, type, config, method,
       interval || 300, keyword || null, user_agent || null, tags || null,
-      request_headers || null, request_body || null, alertAfterFailures
+      request_headers || null, request_body || null, alertAfterFailures, checkSsl, checkDomain
     ).run();
 
     const newId = result.meta.last_row_id as number;
-    if (type === 'http' && (body.check_ssl !== 0 || body.check_domain !== 0)) {
+    if (type === 'http' && (checkSsl === 1 || checkDomain === 1)) {
       c.executionCtx.waitUntil((async () => {
         try {
-          await c.env.DB.prepare('UPDATE monitors SET check_info_status = ? WHERE id = ?')
-            .bind(new Date().toISOString(), newId).run();
-          const { results } = await c.env.DB.prepare(`SELECT ${MONITOR_COLUMNS} FROM monitors WHERE id = ?`)
-            .bind(newId).all<Monitor>();
-          if (results[0]) await updateDomainCertInfo(c.env, results[0]);
+          const monitor = await c.env.DB.prepare(`SELECT ${MONITOR_COLUMNS} FROM monitors WHERE id = ?`)
+            .bind(newId).first<Monitor>();
+          if (monitor) await updateDomainCertInfo(c.env, monitor);
         } catch (err) { console.error('Initial cert check failed:', err); }
       })());
     }
@@ -554,6 +555,12 @@ app.patch('/monitors/:id/config', async (c) => {
     if (body.config !== undefined && body.config !== null) {
       fields.push('config = ?'); values.push(typeof body.config === 'string' ? body.config : JSON.stringify(body.config));
     }
+    const targetChanged = fields.includes('url = ?') || fields.includes('type = ?');
+    const resetSsl = targetChanged || fields.includes('check_ssl = ?');
+    const resetDomain = targetChanged || fields.includes('check_domain = ?');
+    if (resetSsl || resetDomain) fields.push('check_info_status = NULL');
+    if (resetSsl) fields.push('cert_expiry = NULL');
+    if (resetDomain) fields.push('domain_expiry = NULL');
     if (fields.length === 0) return c.json({ error: 'No valid fields' }, 400);
     values.push(id);
     await c.env.DB.prepare(`UPDATE monitors SET ${fields.join(', ')} WHERE id = ?`).bind(...values).run();
@@ -1312,11 +1319,13 @@ async function checkSites(env: Bindings) {
   const { results } = await env.DB.prepare(`
     SELECT ${MONITOR_COLUMNS} FROM monitors
   `).all<Monitor>();
-  const tasks = results.map(async (monitor) => {
-    if (monitor.paused === 1) return;
-    if (isTimeToCheck(monitor, now)) await performMonitorCheck(monitor, env);
-  });
-  await Promise.all(tasks);
+  const due = results.filter(monitor => monitor.paused !== 1 && isTimeToCheck(monitor, now));
+  await Promise.all(due.map(monitor => performMonitorCheck(monitor, env)));
+
+  // shortcut: reserve one subrequest per uptime check, revisit if redirects or alerts routinely use the remaining budget.
+  const refreshLimit = Math.min(2, Math.floor(Math.max(0, 50 - due.length) / MAX_EXPIRY_SUBREQUESTS));
+  const refreshes = due.filter(monitor => isExpiryRefreshDue(monitor, now)).slice(0, refreshLimit);
+  for (const monitor of refreshes) await updateDomainCertInfo(env, monitor);
 }
 
 function isTimeToCheck(monitor: Monitor, now: number): boolean {
@@ -1332,16 +1341,6 @@ async function performMonitorCheck(monitor: Monitor, env: Bindings) {
   // 写日志
   await env.DB.prepare('INSERT INTO logs (monitor_id, status_code, latency, is_fail, reason) VALUES (?, ?, ?, ?, ?)')
     .bind(monitor.id, result.statusCode, result.latency, result.ok ? 0 : 1, result.reason || null).run();
-
-  // 刷新 HTTP 监控的证书/域名信息(24h)
-  if (monitor.type === 'http') {
-    const lastInfoCheck = monitor.check_info_status ? new Date(monitor.check_info_status).getTime() : 0;
-    if (Date.now() - lastInfoCheck > 86400000) {
-      env.DB.prepare('UPDATE monitors SET check_info_status = ? WHERE id = ?')
-        .bind(new Date().toISOString(), monitor.id).run()
-        .then(() => updateDomainCertInfo(env, monitor)).catch(console.error);
-    }
-  }
 
   // 状态机: 连续失败计数 → 告警
   const afterFailures = Math.max(1, monitor.alert_after_failures || 1);
@@ -1437,24 +1436,24 @@ async function checkExpiryAlerts(env: Bindings) {
     const now = Date.now();
     const dayMs = 86_400_000;
     // SSL
-    if (monitor.check_ssl && monitor.cert_expiry) {
+    if (monitor.check_ssl === 1 && monitor.cert_expiry) {
       const exp = new Date(monitor.cert_expiry).getTime();
       const daysLeft = Math.floor((exp - now) / dayMs);
       const lastAlert = monitor.last_alert_ssl ? new Date(monitor.last_alert_ssl).getTime() : 0;
-      if (daysLeft <= (monitor.alert_silence_ssl || 24) && now - lastAlert > dayMs) {
+      if (Number.isFinite(exp) && daysLeft <= (monitor.alert_silence_ssl || 24) && now - lastAlert > dayMs) {
         const msg = buildAlertMessage({ name: monitor.name, url: monitor.url }, 'DOWN',
-          `SSL certificate expires in ${daysLeft} days (${monitor.cert_expiry})`, formatTimeInTz(new Date(), tz), lang);
+          `CT certificate expiry estimate is ${daysLeft} days (${monitor.cert_expiry}); this is not a live TLS check`, formatTimeInTz(new Date(), tz), lang);
         await sendAlertToAllChannels(env, msg);
         await env.DB.prepare('UPDATE monitors SET last_alert_ssl = ? WHERE id = ?')
           .bind(new Date().toISOString(), monitor.id).run();
       }
     }
     // Domain
-    if (monitor.check_domain && monitor.domain_expiry) {
+    if (monitor.check_domain === 1 && monitor.domain_expiry) {
       const exp = new Date(monitor.domain_expiry).getTime();
       const daysLeft = Math.floor((exp - now) / dayMs);
       const lastAlert = monitor.last_alert_domain ? new Date(monitor.last_alert_domain).getTime() : 0;
-      if (daysLeft <= (monitor.alert_silence_domain || 24) && now - lastAlert > dayMs) {
+      if (Number.isFinite(exp) && daysLeft <= (monitor.alert_silence_domain || 24) && now - lastAlert > dayMs) {
         const msg = buildAlertMessage({ name: monitor.name, url: monitor.url }, 'DOWN',
           `Domain expires in ${daysLeft} days (${monitor.domain_expiry})`, formatTimeInTz(new Date(), tz), lang);
         await sendAlertToAllChannels(env, msg);
