@@ -37,9 +37,9 @@ export default defineConfig(({ mode }) => {
         registerType: 'autoUpdate',
         includeAssets: ['favicon.svg'],
         manifest: {
-          name: 'MonitorFlare',
-          short_name: 'MonitorFlare',
-          description: 'Realtime monitoring & status page',
+          name: 'Ferdium Status',
+          short_name: 'Ferdium Status',
+          description: 'Service availability and incident history for Ferdium.',
           theme_color: '#0f172a',
           background_color: '#0f172a',
           display: 'standalone',
