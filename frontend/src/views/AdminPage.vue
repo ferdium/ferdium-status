@@ -345,7 +345,29 @@ const forceCheck = async (m) => {
 
 // ── 暂停/恢复 ──
 const togglePause = async (m) => {
-    try { const res = await authFetch(`${API_BASE}/monitors/${m.id}/pause`, { method: 'PATCH' }); if (res.ok) { const d = await res.json(); addToast(d.paused ? t('adminPage.paused', { name: m.name }) : t('adminPage.resumed', { name: m.name }), 'info'); fetchMonitors(); } } catch { addToast(t('common.networkError'), 'error'); }
+    try {
+        const res = await authFetch(`${API_BASE}/monitors/${m.id}/pause`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ paused: m.paused === 1 ? 0 : 1 })
+        });
+
+        if (res.ok) {
+            const d = await res.json();
+            addToast(
+                d.paused
+                    ? t('adminPage.paused', { name: m.name })
+                    : t('adminPage.resumed', { name: m.name }),
+                'info'
+            );
+            fetchMonitors();
+        } else {
+            const d = await res.json().catch(() => ({}));
+            addToast(d.error || `HTTP ${res.status}`, 'error');
+        }
+    } catch {
+        addToast(t('common.networkError'), 'error');
+    }
 };
 
 // ── 克隆 ──
